@@ -3,6 +3,8 @@
 **CENG 376 • Digital Image Processing**  
 FourierLab project report
 
+**Yusuf Bulut Gürlük    /    Student ID 210218005**
+
 ## Abstract
 
 This project compares Gaussian low-pass filtering with paired Gaussian notch rejection for periodic stripe removal. It asks how much fine detail each method preserves when the noise frequency is known or estimated. Twelve controlled trials use three synthetic grayscale images. For a resolution chart with strong interference at an integer frequency, selective rejection increased peak signal-to-noise ratio (PSNR) from 18.26 to 53.73 dB. Moving the interference by half a cycle reduced the restored score to 28.32 dB. On a woven pattern, the strongest isolated peak sometimes belonged to the underlying texture. These cases show why a human should inspect the spectrum and the restored image together.
