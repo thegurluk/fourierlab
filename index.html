@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FourierLab • Periodic noise removal</title>
+<link rel="stylesheet" href="src/style.css">
+<script defer src="src/processing.js"></script>
+<script defer src="src/ui.js"></script>
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg width="38" height="34" viewBox="0 0 38 34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 17h4l4-10 6 22 6-25 5 20 4-7h5"/></svg>Fourier<span>Lab</span></div>
+<span class="course">CENG 376 &nbsp; / &nbsp; DIGITAL IMAGE PROCESSING</span>
+<a href="docs/presentation.html" target="_blank" rel="noopener">Presentation ↗</a>
+<button id="help">Quick guide</button>
+</nav></header>
+<main>
+<div class="title"><div><h1>Periodic noise removal</h1><p id="source"></p></div>
+<div class="actions">
+<select id="example" aria-label="Example image"><option value="0">Resolution chart</option><option value="1">Smooth field</option><option value="2">Woven texture</option><option value="file" hidden>Custom photo</option></select>
+<button id="load" class="primary">+ Open image</button>
+<input id="file" type="file" hidden accept="image/png,image/jpeg,image/webp,image/bmp">
+</div></div>
+<div class="workspace">
+<aside>
+<div class="row"><h2>Experiment</h2><button class="text" id="reset">Reset</button></div>
+<div class="switch"><button id="sim" aria-pressed="true">Add stripes</button><button id="real" aria-pressed="false">Clean image</button></div>
+<p id="context"></p>
+<fieldset id="noise">
+<label>Amplitude <output id="ampOut"></output><input id="amp" type="range" min="0" max="80" value="44"></label>
+<label>Horizontal cycles <output id="uOut"></output><input id="u" type="range" step="0.5" min="0" max="127" value="36"></label>
+<label>Vertical cycles <output id="vOut"></output><input id="v" type="range" step="0.5" min="-127" max="127" value="21"></label>
+</fieldset>
+<h2>Filter settings</h2>
+<label>Low-pass σ <output id="blurOut"></output><input id="blur" type="range" min="0.2" max="6" step="0.1" value="2"></label>
+<label>Notch σ <output id="sigmaOut"></output><input id="sigma" type="range" min="0.3" max="12" step="0.1" value="1.5"></label>
+<div class="row"><h2>Spectrum</h2><small id="gridSize"></small></div>
+<div class="spec"><canvas id="spectrum" title="Click to select a frequency and its mirror" aria-label="Fourier magnitude spectrum"></canvas></div>
+<div class="row"><output id="center"></output><button class="text" id="suggest">Suggest peak</button></div>
+<div class="actions" id="pairActions"><button id="known">Use known pair</button><button id="clear">Clear</button></div>
+</aside>
+<section>
+<div class="row"><h2>Filter comparison</h2><small>Click an image to enlarge</small></div>
+<div class="panels">
+<article>
+<h3><span>01</span>Input</h3>
+<button class="view" data-image="input" aria-label="Enlarge Input"><canvas id="input"></canvas></button>
+<div class="scores" id="inputScores"></div>
+<button class="save" data-save="input">↓ Save PNG</button>
+</article>
+<article>
+<h3><span>02</span>Gaussian low-pass</h3>
+<button class="view" data-image="low" aria-label="Enlarge Gaussian low-pass"><canvas id="low"></canvas></button>
+<div class="scores" id="lowScores"></div>
+<button class="save" data-save="low">↓ Save PNG</button>
+</article>
+<article>
+<h3><span>03</span>Gaussian notch</h3>
+<button class="view" data-image="notch" aria-label="Enlarge Gaussian notch"><canvas id="notch"></canvas></button>
+<div class="scores" id="notchScores"></div>
+<button class="save" data-save="notch">↓ Save PNG</button>
+</article>
+</div>
+<p class="notice" id="message" role="status"></p>
+<div class="row"><h2>Detail comparison</h2><button class="text" id="reference">View reference</button></div>
+<p>Move over any image to compare the same area below.</p>
+<div class="panels crops">
+<canvas id="inputCrop"></canvas><canvas id="lowCrop"></canvas><canvas id="notchCrop"></canvas>
+</div>
+<div class="row bottom"><small id="foot"></small><button id="csv">Export metrics</button></div>
+</section>
+</div>
+</main>
+<dialog id="modal"><div class="row"><h2 id="caption"></h2><button id="close">Close ×</button></div>
+<canvas id="large"></canvas>
+<div id="instructions">
+<p><b>Add stripes</b> treats the current image as a reference. Change either frequency to see the marked peaks move. A half cycle spreads energy into nearby frequencies.</p>
+<p><b>Clean image</b> processes the source as it is. Click a bright off-centre peak in the spectrum. The matching peak is selected automatically. “Suggest peak” estimates a candidate and can mistake regular texture for interference.</p>
+<p>Increase notch width gradually. The low-pass filter softens all fine detail, while the notch filter targets a pair of frequencies. Check the enlarged crops for lost texture.</p>
+<p>PSNR compares pixel error and SSIM compares local structure. Higher scores indicate closer agreement with the reference. An identical result has infinite PSNR.</p>
+<p>Images stay on this device. The app converts them to grayscale and limits the longest side to 512 pixels. PNG downloads use this working size.</p>
+</div></dialog>
+</body></html>

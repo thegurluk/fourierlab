@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FourierLab • CENG 376</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a202b;display:grid;place-items:center;height:100dvh;font:2.1vmin/1.4 Arial,sans-serif;color:#102d39}
+main{width:min(100vw,177.7778vh);aspect-ratio:16/9;container-type:inline-size}
+section{display:none;width:100%;height:100%;padding:4.7cqw 5.4cqw;background:#f7f9f8;position:relative;font-size:2cqw}
+.active{display:block}
+h1,h2,p,figure{margin:0}h1{font-size:5.6cqw;line-height:1.03;letter-spacing:-.22cqw}h2{font-size:3.55cqw;letter-spacing:-.12cqw;line-height:1.15}
+p{max-width:78ch;margin-top:1.2cqw;color:#405e67}
+.cover{background:#103341;color:white;padding:0}.cover div{width:47%;padding:12cqw 0 0 5cqw}.cover p{color:#8ce6cd;margin-top:3cqw}.cover img{position:absolute;right:0;top:0;height:100%;width:51%;object-fit:cover}
+.row{display:flex;gap:3cqw;margin-top:2.1cqw;align-items:center}
+figure{flex:1;min-width:0}img,canvas{width:100%;display:block;image-rendering:pixelated}
+figcaption{font-size:1.8cqw;margin-top:.7cqw;font-weight:bold}figcaption span{display:block;color:#007363;font-weight:400}
+section:last-child .row{align-items:flex-start}.half{width:35cqw;flex:none}.copy{width:47cqw;padding-left:1cqw}.copy p{margin:0 0 2cqw}
+footer{position:absolute;bottom:1.65cqw;font-size:1.15cqw;color:#56717b}
+nav{position:fixed;bottom:1.2vh;right:1.5vw;display:flex;align-items:center;gap:12px;color:white;background:#123644;padding:6px 13px;border-radius:10px;font-size:15px}
+button,a{color:white;font:inherit;border:0;cursor:pointer;background:none;text-decoration:none}button{font-size:20px}button:disabled{opacity:.4}input{accent-color:#00796d;width:18cqw;vertical-align:middle}
+@page{size: 320mm 180mm;margin:0}
+@media print{body,main{height:auto;display:block;width:100%;background:white;print-color-adjust:exact}section{display:block;break-after:page;height:56.25cqw}section:last-child{break-after:auto}nav,input{display:none}}
+</style>
+<main>
+<section class="cover active">
+<div><h1>Removing periodic stripes with Fourier filters</h1><p>FourierLab<br>CENG 376<br>Digital Image Processing</p></div>
+<img src="../examples/stripes.png" alt="A resolution chart with diagonal interference">
+</section>
+<section>
+<h2>Which lines belong to the image?</h2>
+<p>The test adds diagonal stripes to a chart with fine vertical lines. A useful filter should preserve those lines and the spokes near the centre.</p>
+<div class="row">
+<figure><canvas id="original"></canvas><figcaption>Clean chart</figcaption></figure>
+<figure><canvas id="dirty"></canvas><figcaption>Added interference</figcaption></figure>
+<figure><canvas id="spectrum"></canvas><figcaption>Two peaks in the spectrum</figcaption></figure>
+</div>
+<footer>FourierLab resolution chart, 256 × 256 pixels. The added wave spans 36 horizontal and 21 vertical cycles.</footer>
+</section>
+<section>
+<h2>The notch filter preserves the fine lines</h2>
+<p>Gaussian blur weakens high frequencies across the image. Two narrow notches target the frequencies of the added stripes.</p>
+<div class="row">
+<figure><canvas id="input"></canvas><figcaption>Input<span>18.26 dB, SSIM 0.3432</span></figcaption></figure>
+<figure><canvas id="low"></canvas><figcaption>Gaussian low-pass<span>19.98 dB, SSIM 0.6216</span></figcaption></figure>
+<figure><canvas id="notch"></canvas><figcaption>Gaussian notch<span>53.73 dB, SSIM 0.9988</span></figcaption></figure>
+</div>
+<footer>FourierLab chart experiment with known peaks. Higher PSNR and SSIM indicate a closer match to the clean chart.</footer>
+</section>
+<section>
+<h2>Half a cycle leaves visible interference</h2>
+<div class="row">
+<figure class="half"><canvas id="live"></canvas><figcaption id="score"></figcaption></figure>
+<div class="copy">
+<p>At 36 cycles the wave fits the image exactly. At 36.5 cycles its energy spreads into nearby frequencies.</p>
+<p>With the same notch width, PSNR falls from 53.73 to 28.32 dB.</p>
+<label>Horizontal cycles &nbsp; <b id="cycles">36.5</b><br><input id="slider" type="range" min="36" max="37" step="0.1" value="36.5"></label>
+</div></div>
+<footer>FourierLab live experiment. The notch follows the known frequency with a fixed width of 1.5 bins.</footer>
+</section>
+<section>
+<h2>A bright peak can also represent real texture</h2>
+<p>The woven pattern has a strong component at 35 cycles. With weak interference at 36 cycles, the peak suggestion selects the fabric pattern itself.</p>
+<div class="row">
+<figure><canvas id="weave"></canvas><figcaption>Clean texture</figcaption></figure>
+<figure><canvas id="mix"></canvas><figcaption>Weak interference<span>25.12 dB</span></figcaption></figure>
+<figure><canvas id="mistake"></canvas><figcaption>Suggested notch<span>22.11 dB</span></figcaption></figure>
+</div>
+<footer>FourierLab texture experiment, amplitude 20. Inspect the detail crops before accepting a suggested peak.</footer>
+</section>
+</main>
+<nav><a href="../index.html">Lab</a><button id="prev" aria-label="Previous">‹</button><span id="count"></span><button id="next" aria-label="Next">›</button><button id="full" aria-label="Fullscreen">⛶</button></nav>
+<script src="../src/processing.js"></script>
+<script>
+const el=id=>document.getElementById(id),pages=[...document.querySelectorAll('section')],F=Fourier;
+function show(id,data){
+  const c=el(id);c.width=c.height=256;
+  const ctx=c.getContext('2d'),img=ctx.createImageData(256,256);
+  data.forEach((z,i)=>{img.data.fill(z,4*i,4*i+3);img.data[4*i+3]=255});
+  ctx.putImageData(img,0,0);return ctx;
+}
+const ref=F.sample(),f=F.prepare(ref,44,36,21),g=F.sample(2),t=F.prepare(g,20,36,21);
+show('original',ref.data);show('dirty',f.input);
+const ctx=show('spectrum',f.spectrum);ctx.strokeStyle='#53ffd1';ctx.lineWidth=2;
+for(const sign of [-1,1]){ctx.beginPath();ctx.arc(128+sign*36,128+sign*21,8,0,Math.PI*2);ctx.stroke()}
+show('input',f.input);show('low',F.filter(f,'low',2));show('notch',F.filter(f,'notch',1.5,[[36,21]]));
+show('weave',g.data);show('mix',t.input);show('mistake',F.filter(t,'notch',1.5,[F.suggest(t)]));
+function experiment(){
+  const u=Number(el('slider').value),result=F.filter(F.prepare(ref,44,u,21),'notch',1.5,[[u,21]]);
+  el('cycles').textContent=u;show('live',result);
+  el('score').textContent='Filtered chart at '+F.metrics(ref.data,result,256,256).psnr.toFixed(2)+' dB';
+}
+el('slider').oninput=experiment;experiment();
+let i=0;
+function go(n){
+  i=Math.max(0,Math.min(4,n));
+  pages.forEach((p,j)=>p.classList.toggle('active',j===i));
+  el('prev').disabled=i===0;el('next').disabled=i===4;el('count').textContent=(i+1)+' / 5';
+}
+el('prev').onclick=()=>go(i-1);el('next').onclick=()=>go(i+1);
+el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onkeydown=e=>{
+  if(e.target.tagName==='INPUT'&&e.target.closest('.active'))return;
+  if(e.key==='ArrowRight'||e.key==='PageDown')go(i+1);
+  if(e.key==='ArrowLeft'||e.key==='PageUp')go(i-1);
+};
+go(0);
+</script>
+</html>
